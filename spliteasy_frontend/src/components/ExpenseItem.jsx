@@ -1,0 +1,2 @@
+import { formatAmount } from '../utils/calculations'
+export default function ExpenseItem({ expense, group, onRemove }) { const payer = group.people.find((person) => person.id === expense.paidBy)?.name || 'Member'; return <div className="expense-row"><span><strong>{expense.description}</strong><small>{payer}</small></span><b>{formatAmount(expense.amount)}</b>{onRemove && <button className="delete" onClick={() => onRemove(expense.id)}>Delete</button>}</div> }

@@ -1,0 +1,2 @@
+import { formatAmount } from '../utils/calculations'
+export default function Totals({ total, budget }) { return <div className="metric-grid"><div className="metric green"><span>Total spent</span><strong>{formatAmount(total)}</strong><small>Group spending</small></div><div className="metric blue"><span>Budget</span><strong>{budget ? formatAmount(budget) : 'Not set'}</strong><small>Current group limit</small></div></div> }
