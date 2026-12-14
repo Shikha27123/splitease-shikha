@@ -4,7 +4,7 @@ A clean React + Vite frontend for splitting shared expenses across multiple grou
 
 ## Included
 
-- Local browser login and registration demo
+- API-backed login and registration
 - Overview dashboard with spending summaries
 - Top navigation panel for Overview, My Groups, All Expenses, Settle Up, Activity, and Profile
 - Group creation with description, budget, and Travel, Groceries, or Other category
@@ -26,4 +26,34 @@ Create a production build with:
 npm run build
 ```
 
-This is currently a frontend-only demo. User and group data is stored in `localStorage` until a backend is connected.
+The React app uses the API server for authentication, groups, people, and expenses. MongoDB Atlas must be configured in `../server/.env` before database operations can work.
+
+## Week 2 API server
+
+The Express/MongoDB backend is in the sibling `../server/` folder.
+
+```bash
+cd ../server
+npm install
+cp .env.example .env
+npm run dev
+```
+
+The API runs on `http://localhost:5000`. Check it with `GET /api/health`.
+
+Available API routes:
+
+- `POST /api/auth/register`
+- `POST /api/auth/login`
+- `GET /api/auth/me`
+- `GET /api/groups`
+- `POST /api/groups`
+- `POST /api/groups/:id/people`
+- `GET /api/expenses?groupId=...`
+- `POST /api/expenses`
+- `PATCH /api/expenses/:id`
+- `DELETE /api/expenses/:id`
+- `GET /api/people`
+- `POST /api/people`
+
+Put your MongoDB Atlas connection string in `../server/.env` as `DB_URL`. Never commit `.env`.
