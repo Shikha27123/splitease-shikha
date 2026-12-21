@@ -21,6 +21,14 @@ async function migrateLegacyMembers() {
   }
 }
 
+export async function linkPendingInvitations(userId, email) {
+  await Group.updateMany(
+    { members: { $elemMatch: { email, userId: { $exists: false } } } },
+    { $set: { 'members.$[member].userId': userId } },
+    { arrayFilters: [{ 'member.email': email, 'member.userId': { $exists: false } }] },
+  )
+}
+
 async function presentGroup(group, currentUserId) {
   const members = group.members || []
   const currentMembership = members.find((member) => member.userId?.toString() === currentUserId.toString())
@@ -49,13 +57,15 @@ export async function createGroup(ownerId, user, data) {
 export async function addPerson(ownerId, groupId, data) {
   const group = await Group.findOne({ _id: groupId, ownerId })
   if (!group) throw new ApiError(404, 'Only the group owner can add members')
+  const email = data.email.toLowerCase()
+  if (email === (await User.findById(ownerId).select('email')).email) throw new ApiError(400, 'The group owner is already a member')
   group.members = group.members || []
-  if (group.members.length >= 6 && !group.members.some((member) => member.email === data.email)) throw new ApiError(400, 'A group can have at most 6 people')
-  const invitedUser = await User.findOne({ email: data.email }).select('_id name email')
-  const person = await Person.findOneAndUpdate({ ownerId, email: data.email }, { $set: data, $setOnInsert: { ownerId } }, { new: true, upsert: true })
-  const existing = group.members.find((member) => member.email === data.email)
-  if (existing) { existing.status = 'pending'; existing.userId = invitedUser?._id; existing.personId = person._id; existing.name = data.name; await group.save(); return existing }
-  const member = { personId: person._id, userId: invitedUser?._id, email: data.email, name: data.name, status: 'pending', invitedBy: ownerId }
+  if (group.members.length >= 6 && !group.members.some((member) => member.email === email)) throw new ApiError(400, 'A group can have at most 6 people')
+  const invitedUser = await User.findOne({ email }).select('_id name email')
+  const person = await Person.findOneAndUpdate({ ownerId, email }, { $set: { ...data, email }, $setOnInsert: { ownerId } }, { new: true, upsert: true })
+  const existing = group.members.find((member) => member.email === email)
+  if (existing) { existing.status = 'pending'; existing.userId = invitedUser?._id; existing.personId = person._id; existing.name = data.name; existing.respondedAt = undefined; await group.save(); return existing }
+  const member = { personId: person._id, userId: invitedUser?._id, email, name: data.name, status: 'pending', invitedBy: ownerId }
   group.members.push(member)
   group.memberIds.push(person._id)
   await group.save()
@@ -64,7 +74,7 @@ export async function addPerson(ownerId, groupId, data) {
 }
 
 export async function updateMembership(userId, groupId, status) {
-  const group = await Group.findOne({ _id: groupId, 'members.userId': userId })
+  const group = await Group.findOne({ _id: groupId, members: { $elemMatch: { userId, status: 'pending' } } })
   if (!group) throw new ApiError(404, 'Invitation not found')
   const member = group.members.find((item) => item.userId?.toString() === userId.toString())
   member.status = status
