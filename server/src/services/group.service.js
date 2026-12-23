@@ -3,6 +3,7 @@ import { Expense } from '../models/expense.model.js'
 import { Group } from '../models/group.model.js'
 import { Person } from '../models/person.model.js'
 import { User } from '../models/user.model.js'
+import { calculateSettlementSummary } from '../utils/settlements.js'
 
 async function migrateLegacyMembers() {
   const legacyGroups = await Group.find({ 'members.0': { $exists: false }, memberIds: { $exists: true, $ne: [] } })
@@ -52,6 +53,33 @@ export async function createGroup(ownerId, user, data) {
   const group = await Group.create({ ...data, ownerId, memberIds: [person._id], members: [{ personId: person._id, userId: ownerId, email: user.email, name: user.name, status: 'accepted', invitedBy: ownerId }] })
   await Person.updateOne({ _id: person._id }, { $addToSet: { groupIds: group._id } })
   return presentGroup(group, ownerId)
+}
+
+export async function deleteGroup(ownerId, groupId) {
+  const group = await Group.findOne({ _id: groupId, ownerId })
+  if (!group) throw new ApiError(404, 'Group not found')
+
+  const deletedExpenses = await Expense.deleteMany({ groupId: group._id.toString() })
+  await Person.updateMany({ groupIds: group._id }, { $pull: { groupIds: group._id } })
+  await Group.deleteOne({ _id: group._id })
+
+  return { id: group.id, deletedExpenses: deletedExpenses.deletedCount }
+}
+
+export async function getSettlements(currentUserId, groupId) {
+  await migrateLegacyMembers()
+  const group = await Group.findOne({
+    _id: groupId,
+    $or: [
+      { ownerId: currentUserId },
+      { members: { $elemMatch: { userId: currentUserId, status: 'accepted' } } },
+    ],
+  })
+  if (!group) throw new ApiError(404, 'Group not found')
+
+  const expenses = await Expense.find({ groupId: group._id.toString() }).populate('paidBy', 'name email')
+  const summary = calculateSettlementSummary(group.members || [], expenses)
+  return { groupId: group.id, groupName: group.name, ...summary }
 }
 
 export async function addPerson(ownerId, groupId, data) {

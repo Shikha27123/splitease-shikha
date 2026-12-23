@@ -9,6 +9,10 @@ async function request(path, options = {}) {
     throw new Error('Unable to reach the SplitEasy API. Check the deployed API URL and try again.')
   }
   const payload = await response.json().catch(() => ({}))
+  if (response.status === 401 && token) {
+    localStorage.removeItem('spliteasy-token')
+    window.dispatchEvent(new Event('spliteasy:unauthorized'))
+  }
   if (!response.ok) throw new Error(payload.message || 'Request failed')
   return payload.data
 }
@@ -19,11 +23,20 @@ export const api = {
   me: () => request('/auth/me'),
   listGroups: () => request('/groups'),
   createGroup: (body) => request('/groups', { method: 'POST', body: JSON.stringify(body) }),
+  deleteGroup: (groupId) => request(`/groups/${groupId}`, { method: 'DELETE' }),
   addPerson: (groupId, body) => request(`/groups/${groupId}/people`, { method: 'POST', body: JSON.stringify(body) }),
   updateMembership: (groupId, status) => request(`/groups/${groupId}/membership`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  listPeople: () => request('/people'),
+  createPerson: (body) => request('/people', { method: 'POST', body: JSON.stringify(body) }),
+  deletePerson: (id) => request(`/people/${id}`, { method: 'DELETE' }),
   addExpense: (body) => request('/expenses', { method: 'POST', body: JSON.stringify(body) }),
-  updateExpense: (id, body) => request(`/expenses/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  updateExpense: (id, body) => request(`/expenses/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteExpense: (id) => request(`/expenses/${id}`, { method: 'DELETE' }),
+  listGroupExpenses: (groupId) => request(`/groups/${groupId}/expenses`),
+  addGroupExpense: (groupId, body) => request(`/groups/${groupId}/expenses`, { method: 'POST', body: JSON.stringify(body) }),
+  updateGroupExpense: (groupId, expenseId, body) => request(`/groups/${groupId}/expenses/${expenseId}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deleteGroupExpense: (groupId, expenseId) => request(`/groups/${groupId}/expenses/${expenseId}`, { method: 'DELETE' }),
+  getSettlements: (groupId) => request(`/groups/${groupId}/settlements`),
 }
 
 export function normalizeGroup(group) {
