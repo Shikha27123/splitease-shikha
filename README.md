@@ -116,3 +116,8 @@ The root `render.yaml` contains the same service configuration and marks secrets
 - Check Render logs for the registration, login, group, and expense requests.
 
 Never commit `.env` files or database credentials. Use the provided `.env.example` files instead.
+
+## Known limitations
+
+- Settle Up recommends who should pay whom; it does not process real payments.
+- Balances are calculated from the expenses currently saved in the selected group.

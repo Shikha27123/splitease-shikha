@@ -25,3 +25,12 @@ test('balances exclude pending members', () => {
   assert.equal(balances[0].balance, 200)
   assert.equal(balances[1].balance, -200)
 })
+
+test('balances match a member personId before a subdocument id', () => {
+  const normalizedShape = {
+    people: [{ _id: 'subdocument-id', personId: 'person-id', name: 'Shikha', status: 'accepted' }],
+    expenses: [{ amount: 500, paidBy: 'person-id' }],
+  }
+  const balances = calculateBalances(normalizedShape)
+  assert.equal(balances[0].paid, 500)
+})

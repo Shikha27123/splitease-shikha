@@ -40,5 +40,5 @@ export const api = {
 }
 
 export function normalizeGroup(group) {
-  return { ...group, id: group.id || group._id, people: (group.people || group.memberIds || []).map((person) => ({ ...person, id: person.id || person._id || person.personId, personId: person.personId || person._id, status: person.status || 'accepted' })), expenses: (group.expenses || []).map((expense) => ({ ...expense, id: expense.id || expense._id, paidBy: typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy })) }
+  return { ...group, id: group.id || group._id, people: (group.people || group.memberIds || []).map((person) => ({ ...person, id: person.id || person.personId || person._id, personId: person.personId || person._id, status: person.status || 'accepted' })), expenses: (group.expenses || []).map((expense) => ({ ...expense, id: expense.id || expense._id, paidBy: typeof expense.paidBy === 'object' ? expense.paidBy._id : expense.paidBy })) }
 }
